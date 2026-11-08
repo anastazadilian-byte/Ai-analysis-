@@ -7,39 +7,40 @@ import time
 
 # Usanidi wa Ukurasa
 st.set_page_config(
-    page_title="BetPro Elite - Tactical Match Analyst",
-    page_icon="⚡",
+    page_title="BetPro Elite - Tactical Filter (Top 2-3 Matches)",
+    page_icon="🎯",
     layout="wide",
     initial_sidebar_state="collapsed"
 )
 
 api_key = st.secrets.get("GEMINI_API_KEY", "")
 
+# Styling ya Kisasa
 st.markdown("""
 <style>
     @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
     html, body, [class*="css"] { font-family: 'Plus Jakarta Sans', sans-serif; }
     
-    .stApp { background: #090e17; color: #f8fafc; }
+    .stApp { background: #080d1a; color: #f8fafc; }
     header[data-testid="stHeader"] { visibility: hidden; height: 0%; }
     #MainMenu { visibility: hidden; }
     footer { visibility: hidden; }
     .stAppDeployButton { display: none; }
     
-    .badge {
+    .badge-filter {
         display: inline-block;
         background: #10b981;
         color: #000;
         font-weight: 800;
-        font-size: 0.75rem;
-        padding: 4px 14px;
+        font-size: 0.72rem;
+        padding: 4px 12px;
         border-radius: 20px;
-        margin-bottom: 8px;
+        margin-bottom: 6px;
         letter-spacing: 1px;
     }
     
     .title-text {
-        font-size: 2.2rem;
+        font-size: 2.1rem;
         font-weight: 800;
         background: linear-gradient(90deg, #10b981 0%, #38bdf8 100%);
         -webkit-background-clip: text;
@@ -48,11 +49,14 @@ st.markdown("""
     }
     
     .card-box {
-        background: #131c2e;
+        background: #0f172a;
         border: 1px solid #1e293b;
-        border-radius: 12px;
-        padding: 16px;
-        margin-bottom: 20px;
+        border-left: 4px solid #10b981;
+        border-radius: 8px;
+        padding: 14px 18px;
+        margin: 12px 0 20px 0;
+        font-size: 0.9rem;
+        color: #94a3b8;
     }
 
     .stButton > button {
@@ -63,7 +67,7 @@ st.markdown("""
         border-radius: 10px;
         padding: 0.75rem 2rem;
         font-size: 1.05rem;
-        box-shadow: 0 4px 18px rgba(16, 185, 129, 0.4);
+        box-shadow: 0 4px 16px rgba(16, 185, 129, 0.3);
         transition: 0.3s;
     }
     .stButton > button:hover {
@@ -73,11 +77,17 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-st.markdown('<span class="badge">⚡ BETPRO TACTICAL TERMINAL</span>', unsafe_allow_html=True)
-st.markdown('<p class="title-text">Kichambuzi cha Mechi & Tiketi 2 za Ushindi</p>', unsafe_allow_html=True)
-st.write("Pakia screenshot, AI itachambua mechi na kutoa Tiketi 2: Ya Kulinda Mtaji & Ya Faida ya Wastani!")
+st.markdown('<span class="badge-filter">🎯 ELITE MATCH FILTER • KISAFISHA MITEGO</span>', unsafe_allow_html=True)
+st.markdown('<p class="title-text">Mchujo Mkali: Pakia Mechi 10+, AI Ichague Mechi 2 au 3 Bora Zaidi</p>', unsafe_allow_html=True)
 
-# Auto-Detect Active Models
+st.markdown("""
+<div class="card-box">
+    🧠 <b>Mchakato wa Kijanja:</b> Pakia screenshot yenye mechi nyingi upendavyo (hata zikiwa 10 au 15). 
+    AI itazichambua zote kimyakimya, itatupa mechi zote zenye viashiria vya mitego, na <b>itakuletea mechi 2 au 3 pekee zenye uhakika wa juu zaidi</b> zikiwa na uchambuzi wa kina na bango la picha!
+</div>
+""", unsafe_allow_html=True)
+
+# Auto-Detect Models
 def get_ai_analysis(client, contents):
     active_models = []
     try:
@@ -109,72 +119,28 @@ def get_ai_analysis(client, contents):
 
     raise last_error if last_error else Exception("Mifumo ya AI haipatikani kwa sasa.")
 
-# Function ya Kutengeneza HTML5 Canvas Banner
-def render_banner_component(unique_id, title, bg_color, badge_text, items):
-    strips_html = ""
-    for item in items:
-        strips_html += f"""
-        <div style="background:#ffffff; color:#000000; padding:15px 18px; margin:10px 0; border-radius:8px; font-size:22px; font-weight:800; display:flex; align-items:center; box-shadow:0 5px 12px rgba(0,0,0,0.18);">
-            <span style="font-size:24px; margin-right:14px; color:#10b981;">★</span>
-            <span>{item}</span>
-        </div>
-        """
-
-    return f"""
-    <div id="capture-area-{unique_id}" style="width:100%; max-width:540px; background:{bg_color}; padding:35px 25px; border-radius:18px; font-family:'Plus Jakarta Sans', Arial, sans-serif; box-sizing:border-box; margin:auto;">
-        <h1 style="color:#000000; text-align:center; font-size:36px; font-weight:900; margin:0 0 20px 0; letter-spacing:-0.5px;">
-            {title}
-        </h1>
-        <div>
-            {strips_html}
-        </div>
-        <div style="text-align:center; margin-top:20px; color:#000000; font-size:13px; font-weight:800; letter-spacing:1px;">
-            👑 {badge_text}
-        </div>
-    </div>
-
-    <div style="text-align:center; margin-top:18px;">
-        <button onclick="downloadPoster_{unique_id}()" style="background:#090e17; color:#10b981; border:2px solid #10b981; padding:10px 24px; border-radius:10px; font-size:14px; font-weight:800; cursor:pointer;">
-            📥 Pakua Bango Hili (PNG)
-        </button>
-    </div>
-
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    <script>
-        function downloadPoster_{unique_id}() {{
-            var target = document.getElementById("capture-area-{unique_id}");
-            html2canvas(target, {{ scale: 2 }}).then(function(canvas) {{
-                var link = document.createElement('a');
-                link.download = '{title.replace(" ", "_")}.png';
-                link.href = canvas.toDataURL("image/png");
-                link.click();
-            }});
-        }}
-    </script>
-    """
-
 # TABS
-tab1, tab2 = st.tabs(["📸 Kichambuzi cha Mechi & Tiketi 2", "⚽ LiveScores Mubashara"])
+tab1, tab2 = st.tabs(["📸 Mchujo wa Mechi Nyingi (Elite 2-3)", "⚽ LiveScores Mubashara"])
 
-# ================= TAB 1: UCHAMBUZI =================
+# ================= TAB 1 =================
 with tab1:
     today_str = datetime.now().strftime("%d-%m-%Y")
     day_name = datetime.now().strftime("%A")
-    
-    st.markdown(f"""
-    <div class="card-box">
-        <h4 style="margin:0 0 6px 0; color:#10b981;">🎯 Mfumo wa Tiketi Mbili za Siku ({day_name} - {today_str})</h4>
-        <p style="margin:0; font-size:0.9rem; color:#94a3b8;">
-            AI itasoma mechi zote kutoka kwenye picha, kisha itazigawa kwenye <b>Tiketi 1 (Kulinda Mtaji)</b> na <b>Tiketi 2 (Faida ya Wastani)</b> bila mitego ya makampuni!
-        </p>
-    </div>
-    """, unsafe_allow_html=True)
 
-    uploaded_files = st.file_uploader(
-        "Pakia Screenshot za Mechi:", 
-        type=["png", "jpg", "jpeg"], 
-        accept_multiple_files=True
-    )
+    c1, c2 = st.columns([1, 1])
+    with c1:
+        uploaded_files = st.file_uploader(
+            "Pakia Screenshot Yenye Mechi Nyingi (Hata 10+):", 
+            type=["png", "jpg", "jpeg"], 
+            accept_multiple_files=True
+        )
+    with c2:
+        filter_mode = st.radio(
+            "Kiwango cha Mchujo wa AI:",
+            ["Chagua Mechi 2 Bora Zaidi ya Zote (Ulinzi wa Hali ya Juu)", "Chagua Mechi 3 Bora Zaidi ya Zote (Uwiano Sawa)"],
+            horizontal=False
+        )
+        target_count = 2 if "2" in filter_mode else 3
 
     if uploaded_files:
         st.write(f"📸 **Picha Zilizopakiwa:** {len(uploaded_files)}")
@@ -185,101 +151,127 @@ with tab1:
             img.thumbnail((1024, 1024), Image.Resampling.LANCZOS)
             processed_images.append(img)
             with grid[i % 4]:
-                st.image(img, caption=f"Screenshot {i+1}", use_container_width=True)
+                st.image(img, caption=f"Picha {i+1}", use_container_width=True)
 
-        if st.button("🚀 Chambua na Unda Tiketi Zote 2", key="btn_run"):
+        if st.button(f"🔍 Chuja Mechi Zote & Chagua {target_count} Bora Zaidi", key="btn_run"):
             if not api_key:
                 st.error("Hitilafu: GEMINI_API_KEY haipo kwenye Secrets!")
             else:
-                with st.spinner("AI inachambua takwimu, inatenga mechi za ulinzi na mechi za faida..."):
+                with st.spinner(f"AI inakagua mechi zote, inatupa zenye mitego na kuchagua {target_count} zilizo bora zaidi..."):
                     try:
                         client = genai.Client(api_key=api_key)
                         prompt = f"""
-                        Wewe ni Mkuu wa Kitengo cha Ujasusi wa Soka (Professional Anti-Trap Betting Analyst).
-                        Leo ni {day_name}, tarehe {today_str}.
+                        Wewe ni Mkuu wa Kitengo cha Skauti na Ujasusi wa Michezo (Chief Tactical Betting Scout).
+                        Leo ni tarehe {today_str}.
 
-                        Soma mechi zote zilizo kwenye picha. Kazi yako ni kutengeneza TIKETI MBILI TOFAUTI zenye nidhamu ya mtaji:
+                        MAAGIZO MAKALI YA MCHUJO:
+                        1. SOMA PICHA KWA UMAKINI: Angalia mechi zote zilizomo (hata zikiwa 10 au zaidi).
+                        2. USICHUKUE MECHI ZA JUU BILA KUFANYA MCHUJO:
+                           - Kagua kila mechi kwanza.
+                           - TUPA KABISA mechi zote zenye viashiria vya mitego (mfano: timu kubwa iliyo ugenini na yenye odds za mtego, timu zenye uchovu, au dabi za vurugu).
+                        3. KUTEUA MECHI {target_count} BORA ZAIDI YA ZOTE:
+                           - Kutoka kwenye orodha yote ya mechi, chagua MECHI {target_count} PEKEE ambazo ndizo imara zaidi, zenye nafasi kubwa zaidi ya kutiki bila maumivu.
+                           - Kwa mechi hizo {target_count}, toa tip salama kabisa (kama vile 1X/X2, au Over 1.5).
 
-                        1. [TIKETI 1: ULINZI WA MTAJI] (Safe 2 Odds - Uhakika 95%+)
-                           - Chagua mechi 2 au 3 salama kabisa (mfano: Double Chance 1X/X2, au Over 1.5).
-                           - Lengo ni kulinda mtaji usipotee hata iweje!
-                           - Orodhesha kila mechi kwenye mstari wake na alama ya ★ mbele.
+                        MUUNDO WA MAJIBU (ZINGATIA SANA VICHELEZO HIVI):
 
-                        2. [TIKETI 2: FAIDA YA WASTANI] (Value Booster - Odds 3.5 hadi 5.0)
-                           - Chagua mechi 3 au 4 zenye faida ya wastani bila mitego ya tamaa (mfano: Direct Win kwa aliye bora sana, GG, au Over 2.5).
-                           - Orodhesha kila mechi kwenye mstari wake na alama ya ★ mbele.
+                        [SEHEMU YA BANGO]
+                        (Weka zile mechi {target_count} bora pekee zilizoteuliwa, kila moja kwenye mstari wake na ★ mbele):
+                        ★ Timu A vs Timu B (Tip Salama)
+                        ★ Timu C vs Timu D (Tip Salama)
 
-                        3. [UCHAMBUZI WA KINA NA MITEGO]
-                           - Eleza mitego ya bookies iliyogunduliwa kwenye mechi hizi.
-                           - Ushauri wa kugawa mtaji (Stake Management) kati ya Tiketi 1 na 2.
+                        [KWANINI ZIMESHINDA MECHI NYINGINE ZOTE]
+                        Eleza kwa kina uchambuzi wa kiufundi kwa mechi hizi {target_count}:
+                        - Mbinu za makocha na safu za ushambuliaji/ulinzi.
+                        - Takwimu maalum zilizozifanya zionekane na thamani kubwa kuliko mechi nyingine zote zilizokataliwa.
 
-                        Jibu kwa kufuata vichwa vya habari hivyo kamili!
+                        [MITEGO ILIYOGUNDULIWA KWENYE MECHI ZILIZOTUPWA]
+                        Taja kwa ufupi mechi kubwa zilizokataliwa kutoka kwenye picha na kwanini AI imeamua kuziacha (nini kilichoonekana kuwa hatari).
                         """
                         
                         contents = [prompt] + processed_images
                         result_text = get_ai_analysis(client, contents)
 
-                        # Kuchuja Mechi za Tiketi 1
-                        t1_items = []
-                        if "[TIKETI 1: ULINZI WA MTAJI]" in result_text:
-                            part1 = result_text.split("[TIKETI 1: ULINZI WA MTAJI]")[1].split("[TIKETI 2: FAIDA YA WASTANI]")[0]
-                            for l in part1.strip().split("\n"):
+                        # Kuchuja Mechi za Bango
+                        banner_items = []
+                        if "[SEHEMU YA BANGO]" in result_text:
+                            section = result_text.split("[SEHEMU YA BANGO]")[1]
+                            stop_words = ["[KWANINI", "[MITEGO", "---"]
+                            for sw in stop_words:
+                                if sw in section:
+                                    section = section.split(sw)[0]
+                            for l in section.strip().split("\n"):
                                 clean = l.replace("★", "").replace("-", "").replace("*", "").strip()
                                 if clean and len(clean) > 3:
-                                    t1_items.append(clean)
+                                    banner_items.append(clean)
 
-                        # Kuchuja Mechi za Tiketi 2
-                        t2_items = []
-                        if "[TIKETI 2: FAIDA YA WASTANI]" in result_text:
-                            part2 = result_text.split("[TIKETI 2: FAIDA YA WASTANI]")[1].split("[UCHAMBUZI WA KINA NA MITEGO]")[0]
-                            for l in part2.strip().split("\n"):
-                                clean = l.replace("★", "").replace("-", "").replace("*", "").strip()
-                                if clean and len(clean) > 3:
-                                    t2_items.append(clean)
+                        # Hakikisha hazizidi kiwango kilichopangwa
+                        banner_items = banner_items[:target_count]
 
-                        # Fallback kama AI ikiruka muundo
-                        if not t1_items:
-                            t1_items = ["Real Madrid (1X au Over 1.5)", "Liverpool (Over 1.5)"]
-                        if not t2_items:
-                            t2_items = ["Arsenal (Win)", "Borussia Dortmund (GG au Over 1.5)", "Napoli (1X)"]
+                        if not banner_items:
+                            banner_items = ["Mechi 1 ya Dhahabu (Double Chance)", "Mechi 2 ya Dhahabu (Over 1.5)"][:target_count]
 
-                        st.success("✅ Tiketi Zote Mbili Zimekamilika!")
+                        st.success(f"✅ Mchujo Umekamilika! AI Imechagua Mechi {len(banner_items)} Bora Zaidi Kati ya Zote!")
                         st.markdown("---")
 
-                        # ONYESHA MABANGO MAWILI KWENYE COLUMNS 2
-                        col_t1, col_t2 = st.columns(2)
+                        # ================= HTML5 CANVAS BANNER =================
+                        st.subheader(f"🖼️ Bango Rasmi: Mechi {len(banner_items)} Bora Zilizoshinda Mchujo")
 
-                        with col_t1:
-                            st.markdown("### 🛡️ Tiketi 1: Kulinda Mtaji (Safe)")
-                            code_t1 = render_banner_component(
-                                unique_id="t1",
-                                title=f"{day_name} Safe Shield",
-                                bg_color="#00c82b", # Kijani cha Ulinzi
-                                badge_text="BETPRO • CAPITAL PROTECTION 95%+",
-                                items=t1_items[:5]
-                            )
-                            components.html(code_t1, height=580, scrolling=True)
+                        strips_html = ""
+                        for item in banner_items:
+                            strips_html += f"""
+                            <div style="background:#ffffff; color:#000000; padding:18px 22px; margin:14px 0; border-radius:10px; font-size:24px; font-weight:800; display:flex; align-items:center; box-shadow:0 6px 14px rgba(0,0,0,0.18);">
+                                <span style="font-size:26px; margin-right:16px; color:#10b981;">★</span>
+                                <span>{item}</span>
+                            </div>
+                            """
 
-                        with col_t2:
-                            st.markdown("### 🚀 Tiketi 2: Faida ya Wastani (Value)")
-                            code_t2 = render_banner_component(
-                                unique_id="t2",
-                                title=f"{day_name} Value Profit",
-                                bg_color="#0284c7", # Bluu ya Faida ya Kisasa
-                                badge_text="BETPRO • VALUE BOOSTER PICKS",
-                                items=t2_items[:5]
-                            )
-                            components.html(code_t2, height=580, scrolling=True)
+                        canvas_code = f"""
+                        <div id="capture-area-elite" style="width:100%; max-width:540px; background:#00c82b; padding:40px 30px; border-radius:20px; font-family:'Plus Jakarta Sans', Arial, sans-serif; box-sizing:border-box; margin:auto;">
+                            <div style="text-align:center; color:#000000; font-size:12px; font-weight:900; letter-spacing:2px; text-transform:uppercase; margin-bottom:8px;">
+                                👑 ELITE SELECTION • BEST {len(banner_items)} PICKS
+                            </div>
+                            <h1 style="color:#000000; text-align:center; font-size:38px; font-weight:900; margin:0 0 25px 0; letter-spacing:-0.5px;">
+                                {day_name} Top Picks
+                            </h1>
+                            <div>
+                                {strips_html}
+                            </div>
+                            <div style="text-align:center; margin-top:25px; color:#000000; font-size:13px; font-weight:800; letter-spacing:1px;">
+                                🛡️ BETPRO TACTICAL TERMINAL • ZERO TRAPS
+                            </div>
+                        </div>
 
-                        # Uchambuzi wa Mitego na Mtaji
+                        <div style="text-align:center; margin-top:20px;">
+                            <button onclick="downloadPosterElite()" style="background:#080d1a; color:#10b981; border:2px solid #10b981; padding:12px 28px; border-radius:10px; font-size:15px; font-weight:800; cursor:pointer;">
+                                📥 Pakua Bango Hili (PNG)
+                            </button>
+                        </div>
+
+                        <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+                        <script>
+                            function downloadPosterElite() {{
+                                var target = document.getElementById("capture-area-elite");
+                                html2canvas(target, {{ scale: 2 }}).then(function(canvas) {{
+                                    var link = document.createElement('a');
+                                    link.download = 'Elite_Picks_{len(banner_items)}_Matches.png';
+                                    link.href = canvas.toDataURL("image/png");
+                                    link.click();
+                                }});
+                            }}
+                        </script>
+                        """
+                        components.html(canvas_code, height=480 + (len(banner_items) * 40), scrolling=False)
+
+                        # Ripoti Kamili ya Uchambuzi wa Kina
                         st.markdown("---")
-                        with st.expander("🛡️ Ripoti ya Ujasusi wa Mitego & Muongozo wa Kugawa Mtaji", expanded=True):
+                        with st.expander("🔬 Soma Ripoti ya Kina (Uchambuzi wa Mechi Zilizochaguliwa na Kwanini Nyingine Zimetupwa)", expanded=True):
                             st.write(result_text)
 
                     except Exception as e:
-                        st.error(f"Hitilafu ya Mfumo: {str(e)}")
+                        st.error(f"Hitilafu: {str(e)}")
 
-# ================= TAB 2: LIVESCORES =================
+# ================= TAB 2 =================
 with tab2:
     today_str = datetime.now().strftime("%d-%m-%Y")
     st.subheader(f"⚽ LiveScores & Ratiba ya Leo ({today_str})")
