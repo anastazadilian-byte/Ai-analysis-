@@ -7,10 +7,10 @@ import time
 import base64
 import json
 
-# Usanidi wa Ukurasa
+# Usanidi wa Ukurasa wa Kisasa
 st.set_page_config(
-    page_title="BetPro Quant - Voice Tactical Terminal",
-    page_icon="🎙️",
+    page_title="BetPro Quant - 1.50 Rollover Terminal",
+    page_icon="💎",
     layout="wide",
     initial_sidebar_state="collapsed"
 )
@@ -79,45 +79,36 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-st.markdown('<span class="badge-rollover">🎙️ VOICE AI TERMINAL • DAILY 1.50 ROLLOVER</span>', unsafe_allow_html=True)
-st.markdown('<p class="title-text">Kichambuzi cha Kina & Mazungumzo ya Sauti na Bot</p>', unsafe_allow_html=True)
+st.markdown('<span class="badge-rollover">💎 QUANT TERMINAL • DAILY 1.50 ROLLOVER ENGINE</span>', unsafe_allow_html=True)
+st.markdown('<p class="title-text">Kichambuzi cha Kina: Rollover ya Odds 1.50 & Bot ya Ushauri</p>', unsafe_allow_html=True)
 
-# Auto-Detect Active Models
-def get_ai_client_and_model():
-    client = genai.Client(api_key=api_key)
-    active_models = []
-    try:
-        for m in client.models.list():
-            m_name = getattr(m, 'name', '') or str(m)
-            if "1.5" not in m_name:
-                active_models.append(m_name)
-    except Exception:
-        pass
-
-    flash_models = [m for m in active_models if "flash" in m.lower()]
-    target_model = flash_models[0] if flash_models else "gemini-2.5-flash"
-    return client, target_model
-
+# FUNCTION YA KUITA AI INAYOTUMIA MATOLEO MAPYA (GEMINI 3.5 & 2.5)
 def execute_ai_query(contents):
-    client, target_model = get_ai_client_and_model()
-    fallback_models = [target_model, "gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.0-flash-lite"]
+    client = genai.Client(api_key=api_key)
+    
+    # Matoleo yaliyoidhinishwa rasmi na Google (Yasiyo na 404)
+    target_models = [
+        "gemini-3.5-flash-lite",
+        "gemini-2.5-flash",
+        "gemini-2.5-flash-lite",
+        "gemini-2.5-pro"
+    ]
     
     last_err = None
-    for model_name in fallback_models:
-        for attempt in range(2):
-            try:
-                res = client.models.generate_content(model=model_name, contents=contents)
-                if res and res.text:
-                    return res.text
-            except Exception as e:
-                last_err = e
-                time.sleep(1)
-                continue
+    for model_name in target_models:
+        try:
+            res = client.models.generate_content(model=model_name, contents=contents)
+            if res and res.text:
+                return res.text
+        except Exception as e:
+            last_err = e
+            time.sleep(1)
+            continue
+            
     raise last_err if last_err else Exception("Mifumo ya AI haipatikani kwa sasa.")
 
 # Function ya Kucheza Sauti ya Bot (Text-to-Speech)
 def speak_text_component(text_to_speak):
-    # Safisha maandishi ili yatamkwe vizuri bila alama kama nyota au markdown
     clean_text = text_to_speak.replace("*", "").replace("#", "").replace("★", "").replace("`", "")
     safe_text_json = json.dumps(clean_text)
     
@@ -142,19 +133,17 @@ def speak_text_component(text_to_speak):
         function playSpeech() {{
             window.speechSynthesis.cancel();
             var utterance = new SpeechSynthesisUtterance(speechText);
-            utterance.lang = 'sw-TZ'; // Kiswahili
+            utterance.lang = 'sw-TZ';
             utterance.rate = 1.0;
-            utterance.pitch = 1.0;
             window.speechSynthesis.speak(utterance);
         }}
-        // Cheza mara moja
         playSpeech();
     </script>
     """
     components.html(code, height=75)
 
-# TABS
-tab1, tab2, tab3 = st.tabs(["🎯 1.50 Rollover (Picha)", "🎙️ Ongea na Bot kwa Sauti (Voice Chat)", "⚽ LiveScores"])
+# TABS KUU 3
+tab1, tab2, tab3 = st.tabs(["🎯 1.50 Rollover Mchujo & Bango", "🎙️ Ongea na Bot kwa Sauti", "⚽ LiveScores"])
 
 # ================= TAB 1: ROLLOVER 1.50 MCHUJO =================
 with tab1:
@@ -164,7 +153,7 @@ with tab1:
     st.markdown("""
     <div class="rollover-card">
         <span style="color:#10b981; font-weight:800;">🎯 SHABAHA: ODDS ~1.50 TU</span><br>
-        <span style="color:#94a3b8; font-size:0.85rem;">Pakia mechi nyingi upendavyo; AI itachagua mechi 1 au 2 pekee zenye uhakika wa 98%+ na kuunda bango la picha.</span>
+        <span style="color:#94a3b8; font-size:0.85rem;">Pakia mechi nyingi upendavyo; AI itachagua mechi 1 au 2 pekee zenye uhakika wa juu sana na kuunda bango la picha.</span>
     </div>
     """, unsafe_allow_html=True)
 
@@ -196,17 +185,17 @@ with tab1:
             if not api_key:
                 st.error("Hitilafu: GEMINI_API_KEY haipo kwenye Secrets!")
             else:
-                with st.spinner("AI inachambua takwimu na kuandaa mechi za Rollover 1.50..."):
+                with st.spinner("AI inasoma mechi zote na kutayarisha Rollover ya Odds 1.50..."):
                     try:
                         prompt = f"""
                         Wewe ni Mtaalamu wa Hisabati ya Michezo na Mikakati ya Rollover (Odds 1.50).
                         Leo ni {day_name}, tarehe {today_str}.
                         Hatua ya Mtumiaji: '{day_step}'.
 
-                        KANUNI:
+                        KANUNI KALI:
                         1. Katika mechi zote zilizo kwenye picha, chagua MECHI 1 AU 2 PEKEE ZISIZOZIDI!
-                        2. Jumla ya odds iwe kati ya 1.45 hadi 1.58.
-                        3. Chagua masoko salama zaidi pekee (Double Chance 1X, Over 1.5, au Team Over 0.5).
+                        2. Jumla ya odds iwe kati ya 1.45 hadi 1.58 (Mfumo wa Rollover).
+                        3. Chagua masoko salama zaidi pekee (Double Chance 1X/X2, Over 1.5, au Team Over 0.5).
 
                         [SEHEMU YA BANGO LA ROLLOVER]
                         (Orodhesha mechi 1 au 2 pekee, zikiwa na odds na tip):
@@ -237,7 +226,7 @@ with tab1:
 
                         banner_items = banner_items[:2]
                         if not banner_items:
-                            banner_items = ["Arsenal • 1X (Odds 1.20)", "Real Madrid • Over 1.5 (Odds 1.24)"]
+                            banner_items = ["Ufaransa vs Uturuki • 1X (Odds 1.20)", "Hispania vs Uingereza • Over 1.5 (Odds 1.25)"]
 
                         st.success("✅ Uchambuzi wa Rollover Umekamilika!")
                         st.markdown("---")
@@ -303,12 +292,11 @@ with tab1:
 # ================= TAB 2: DAWATI LA SAUTI NA MAZUNGUMZO =================
 with tab2:
     st.subheader("🎙️ Ongea na Bot kwa Sauti (Voice Tactical Chat)")
-    st.write("Bonyeza kipaza sauti na uongee kwa mdomo wako kwa Kiswahili! Bot itakusikiliza, itafanya uchambuzi, na itakujibu kwa kuongea kwa sauti pia!")
+    st.write("Bonyeza kipaza sauti na uongee kwa Kiswahili! Bot itakujibu kimaandishi na kwa sauti pia.")
 
-    # Sehemu ya Kurekodi Sauti (Audio Input)
     audio_file = None
     if hasattr(st, "audio_input"):
-        audio_file = st.audio_input("🎙️ Bonyeza Hapa Kurekodi Sauti Yako (Ongea na Bot):")
+        audio_file = st.audio_input("🎙️ Rekodi Sauti Yako:")
 
     if "voice_chat_history" not in st.session_state:
         st.session_state.voice_chat_history = [
@@ -319,14 +307,12 @@ with tab2:
         with st.chat_message(msg["role"]):
             st.write(msg["content"])
 
-    # Ingizo la Maandishi (Kama hutaki kuongea kwa sauti)
-    text_input = st.chat_input("Au andika swali lako hapa kama hupendi kuongea...")
+    text_input = st.chat_input("Au andika swali lako hapa...")
 
     user_prompt = None
     audio_content = None
 
     if audio_file is not None:
-        # Mtumiaji ameongea kwa sauti
         audio_bytes = audio_file.read()
         base64_audio = base64.b64encode(audio_bytes).decode("utf-8")
         audio_content = {
@@ -340,7 +326,6 @@ with tab2:
     elif text_input:
         user_prompt = text_input
 
-    # Kichakataji cha Swali (Sauti au Maandishi)
     if user_prompt:
         display_text = "🎙️ [Ujumbe wa Sauti Umetumwa]" if audio_file else user_prompt
         st.session_state.voice_chat_history.append({"role": "user", "content": display_text})
@@ -351,15 +336,13 @@ with tab2:
             st.error("Weka API Key kwenye Secrets ili uweze kuongea na Bot!")
         else:
             with st.chat_message("assistant"):
-                with st.spinner("AI inasikiliza sauti na kutafakari mbinu..."):
+                with st.spinner("AI inatafakari..."):
                     try:
                         consult_instructions = """
                         Wewe ni Mshauri Mkuu wa Michezo (Senior Tactical Football Analyst).
                         Jibu mtumiaji kwa lugha fasaha ya Kiswahili ya kitaalamu.
                         Mpe mbinu za soka, mkanye kama wazo lake lina mtego wa bookies, na msisitize kanuni ya Rollover ya 1.50 kulinda mtaji.
-                        Jibu lako liwe fupi, wazi, na lenye ushawishi mzuri wa kisoka (lisizidi aya 2).
                         """
-                        
                         contents_payload = [consult_instructions]
                         if audio_content:
                             contents_payload.append(audio_content)
@@ -368,10 +351,7 @@ with tab2:
 
                         bot_reply = execute_ai_query(contents_payload)
                         st.write(bot_reply)
-                        
-                        # CHEZA SAUTI YA BOT (AUDIO OUTPUT)
                         speak_text_component(bot_reply)
-
                         st.session_state.voice_chat_history.append({"role": "assistant", "content": bot_reply})
                     except Exception as e:
                         st.error(f"Hitilafu: {str(e)}")
@@ -391,4 +371,4 @@ with tab3:
         """, 
         height=820, 
         scrolling=True
-)
+    )
