@@ -1,274 +1,261 @@
 import React, { useState } from 'react';
-import html2canvas from 'html2canvas';
+
+interface MatchItem {
+  teams: string;
+  league: string;
+  tip: string;
+  odds: string;
+}
 
 export default function App() {
-  const [apiKey, setApiKey] = useState('');
-  const [activeTab, setActiveTab] = useState<'scanner' | 'livescore'>('scanner');
-  const [picks, setPicks] = useState<string[]>([
-    "Tottenham",
-    "AS Roma",
-    "Middlesbrough",
-    "Atl. Madrid"
+  // Nenosiri la Kufungua VIP (Unaweza kulibadili kwenye Admin)
+  const [adminPin, setAdminPin] = useState(localStorage.getItem('vip_secret_pin') || '7841');
+  const [userEnteredPin, setUserEnteredPin] = useState('');
+  const [isUnlocked, setIsUnlocked] = useState(false);
+  const [isAdminOpen, setIsAdminOpen] = useState(false);
+  const [adminAuth, setAdminAuth] = useState(false);
+  const [adminPasswordInput, setAdminPasswordInput] = useState('');
+
+  // Namba yako ya WhatsApp ya kupokea pesa (Weka yako hapa au kwenye Admin)
+  const [whatsappNumber, setWhatsappNumber] = useState(localStorage.getItem('owner_whatsapp') || '2557XXXXXXXX');
+
+  // Mechi za Bure za Leo (Free Rollover ~1.50)
+  const [freeMatches] = useState<MatchItem[]>([
+    { teams: "Arsenal vs Chelsea", league: "Premier League", tip: "1X & Over 1.5", odds: "1.28" },
+    { teams: "Real Madrid vs AC Milan", league: "Champions League", tip: "Over 1.5 Goals", odds: "1.22" }
   ]);
-  const [analysisText, setAnalysisText] = useState<string>('');
-  const [loading, setLoading] = useState<boolean>(false);
-  const [images, setImages] = useState<File[]>([]);
-  const [posterTitle, setPosterTitle] = useState<string>("Saturday Picks");
 
-  // Kushughulikia picha zilizopakiwa
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files) {
-      setImages(Array.from(e.target.files));
+  // Mechi za VIP Zilizofungwa (Locked Super Banker)
+  const [vipMatches] = useState<MatchItem[]>([
+    { teams: "Bayern Munich vs Dortmund", league: "Bundesliga", tip: "Home Win / Over 2.5", odds: "1.55" },
+    { teams: "Inter Milan vs Napoli", league: "Serie A", tip: "Double Chance (1X)", odds: "1.30" }
+  ]);
+
+  // Kufungua VIP kwa PIN
+  const handleUnlock = () => {
+    if (userEnteredPin.trim() === adminPin.trim()) {
+      setIsUnlocked(true);
+      alert("✅ Umefanikiwa! VIP Slip imefunguliwa.");
+    } else {
+      alert("❌ Nenosiri sio sahihi! Hakikisha umelipia TZS 1,000 kupitia WhatsApp ili kupata PIN sahihi.");
     }
   };
 
-  // Kufanya uchambuzi na Gemini AI
-  const runAnalysis = async () => {
-    if (!apiKey) {
-      alert("Tafadhali weka Gemini API Key yako kwanza!");
-      return;
-    }
-    if (images.length === 0) {
-      alert("Tafadhali pakia screenshot ya mechi angalau moja!");
-      return;
-    }
-
-    setLoading(true);
-    try {
-      // Badilisha picha kuwa Base64
-      const imageParts = await Promise.all(
-        images.map(async (file) => {
-          return new Promise<string>((resolve) => {
-            const reader = new FileReader();
-            reader.onloadend = () => {
-              const base64data = (reader.result as string).split(',')[1];
-              resolve(base64data);
-            };
-            reader.readAsDataURL(file);
-          });
-        })
-      );
-
-      // Wito wa Moja kwa Moja kwa Gemini API
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey.trim()}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [
-              {
-                parts: [
-                  {
-                    text: `Wewe ni Mkuu wa Kitengo cha Ujasusi wa Soka.
-Kazi yako:
-1. Tupa mechi zilizokwisha chezwa. Tumia mechi za leo/kesho ambazo HAZIJAANZA tu!
-2. Teua mechi 4 tu salama kabisa (uhakika wa 90%+) zisizo na mitego.
-3. Toa majibu kwa muundo huu kamili:
-
-[PICKS]
-★ Jina la Timu 1
-★ Jina la Timu 2
-★ Jina la Timu 3
-★ Jina la Timu 4
-
-[UCHAMBUZI]
-Eleza kwa Kiswahili fasaha mbinu za makocha, fomu na kwanini mechi hizi 4 zimechaguliwa.`
-                  },
-                  ...imageParts.map((base64) => ({
-                    inlineData: { mimeType: 'image/jpeg', data: base64 }
-                  }))
-                ]
-              }
-            ]
-          })
-        }
-      );
-
-      const data = await response.json();
-      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-
-      if (rawText.includes('[PICKS]') && rawText.includes('[UCHAMBUZI]')) {
-        const parts = rawText.split('[UCHAMBUZI]');
-        const picksPart = parts[0].replace('[PICKS]', '').trim();
-        const extractedPicks = picksPart
-          .split('\n')
-          .map((line: string) => line.replace('★', '').trim())
-          .filter((line: string) => line.length > 0);
-
-        if (extractedPicks.length > 0) {
-          setPicks(extractedPicks.slice(0, 6));
-        }
-        setAnalysisText(parts[1].trim());
-      } else {
-        setAnalysisText(rawText);
-      }
-    } catch (err: any) {
-      alert("Hitilafu: " + err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Kupakua Bango kama Picha (PNG)
-  const downloadPoster = () => {
-    const element = document.getElementById('poster-canvas');
-    if (!element) return;
-    html2canvas(element, { scale: 2.5 }).then((canvas) => {
-      const link = document.createElement('a');
-      link.download = `${posterTitle.replace(/\s+/g, '_')}.png`;
-      link.href = canvas.toDataURL('image/png');
-      link.click();
-    });
-  };
+  // Link ya WhatsApp ya wateja kukulipa
+  const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent("Habari kiongozi, nahitaji nenosiri (PIN) la kufungua VIP Slip ya leo. Nitalipia TZS 1,000 kwa M-Pesa / Tigo Pesa sasa hivi.")}`;
 
   return (
-    <div className="min-h-screen bg-[#070b14] text-slate-100 p-4 md:p-8">
-      {/* Header ya Kisasa */}
-      <div className="max-w-5xl mx-auto flex flex-col md:flex-row justify-between items-center mb-8 border-b border-slate-800 pb-6 gap-4">
+    <div className="min-h-screen bg-[#070b14] text-slate-100 font-sans pb-24 max-w-md mx-auto border-x border-slate-900 shadow-2xl">
+      
+      {/* 1. Header ya Kisasa */}
+      <header className="sticky top-0 z-50 bg-[#0a101f]/90 backdrop-blur-md border-b border-slate-800/80 px-4 py-3.5 flex justify-between items-center">
         <div>
-          <span className="bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-3 py-1 rounded-full text-xs font-black tracking-widest uppercase">
-            ⚡ BETPRO REACT TERMINAL
-          </span>
-          <h1 className="text-3xl md:text-4xl font-extrabold bg-gradient-to-r from-emerald-400 via-teal-300 to-sky-400 bg-clip-text text-transparent mt-2">
-            BetPro Tactical Syndicate
-          </h1>
-          <p className="text-slate-400 text-sm mt-1">Mfumo wa Kisasa wa Kijasusi wa Soka & Jenereta ya Mabango ya Mitandaoni</p>
+          <div className="flex items-center gap-2">
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            <h1 className="text-base font-black tracking-wider text-white">BETPRO VIP TERMINAL</h1>
+          </div>
+          <p className="text-[10px] text-slate-400 font-medium">Daily 1.50 Rollover & VIP Bankers</p>
         </div>
 
-        {/* Tab Buttons */}
-        <div className="flex bg-slate-900/80 p-1.5 rounded-xl border border-slate-800">
-          <button
-            onClick={() => setActiveTab('scanner')}
-            className={`px-5 py-2.5 rounded-lg font-bold text-sm transition-all ${
-              activeTab === 'scanner' ? 'bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/20' : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            📸 Kichambuzi & Bango
-          </button>
-          <button
-            onClick={() => setActiveTab('livescore')}
-            className={`px-5 py-2.5 rounded-lg font-bold text-sm transition-all ${
-              activeTab === 'livescore' ? 'bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/20' : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            ⚽ LiveScores
-          </button>
+        <button 
+          onClick={() => setIsAdminOpen(!isAdminOpen)}
+          className="text-xs bg-slate-900 border border-slate-800 text-slate-400 px-2.5 py-1 rounded-lg hover:text-white"
+        >
+          ⚙️ Admin
+        </button>
+      </header>
+
+      {/* 2. Tangazo / Bango la Bonasi */}
+      <div className="m-4 p-3 bg-gradient-to-r from-emerald-950/70 to-slate-900 border border-emerald-600/30 rounded-2xl flex items-center justify-between">
+        <div>
+          <span className="text-[10px] font-black uppercase text-emerald-400 tracking-wider">🎁 Bonasi ya 100%</span>
+          <p className="text-xs font-bold text-white mt-0.5">Jisajili Sasa Upate Bonasi!</p>
         </div>
+        <a 
+          href="https://sportybet.com" 
+          target="_blank" 
+          rel="noreferrer"
+          className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black px-3 py-1.5 rounded-xl text-xs transition"
+        >
+          Pata Bonasi
+        </a>
       </div>
 
-      <div className="max-w-5xl mx-auto">
-        {activeTab === 'scanner' ? (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            {/* UPANDE WA KUSHOTO: Mipangilio & Kupakia */}
-            <div className="lg:col-span-5 space-y-6">
-              <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-6 shadow-xl backdrop-blur-md">
-                <h3 className="text-lg font-bold text-emerald-400 mb-4 flex items-center gap-2">
-                  ⚙️ Usanidi wa Mechi
-                </h3>
+      <div className="px-4 space-y-6">
 
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-400 mb-1.5">Gemini API Key:</label>
-                    <input
-                      type="password"
-                      placeholder="Weka API Key..."
-                      value={apiKey}
-                      onChange={(e) => setApiKey(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500"
-                    />
+        {/* 3. SEHEMU YA BURE (FREE ROLLOVER 1.50) */}
+        <div>
+          <div className="flex justify-between items-center mb-2.5">
+            <h2 className="text-xs font-black uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+              <span>⚽</span> Free Daily Rollover (Odds ~1.50)
+            </h2>
+            <span className="text-[10px] bg-emerald-950 border border-emerald-800/50 text-emerald-300 font-bold px-2 py-0.5 rounded-full">
+              Bure Kwa Wote
+            </span>
+          </div>
+
+          <div className="space-y-2.5">
+            {freeMatches.map((m, idx) => (
+              <div key={idx} className="bg-[#0e1628] border border-slate-800/80 rounded-2xl p-3.5 shadow-sm">
+                <div className="flex justify-between text-[11px] text-slate-400 mb-1">
+                  <span>{m.league}</span>
+                  <span className="text-emerald-400 font-bold bg-emerald-950/60 px-2 py-0.5 rounded-md border border-emerald-800/30">
+                    Odds {m.odds}
+                  </span>
+                </div>
+                <div className="text-sm font-bold text-white my-1">{m.teams}</div>
+                <div className="mt-2 text-xs font-black text-emerald-400 bg-[#060a12] p-2 rounded-xl border border-slate-800/80">
+                  🎯 TIP: {m.tip}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* 4. SEHEMU YA KULIPIA (VIP LOCKED SLIP 🔒) */}
+        <div className="relative">
+          <div className="flex justify-between items-center mb-2.5">
+            <h2 className="text-xs font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+              <span>👑</span> VIP Super Banker (Odds 2.00+)
+            </h2>
+            <span className="text-[10px] bg-amber-950 border border-amber-800/50 text-amber-300 font-bold px-2 py-0.5 rounded-full">
+              {isUnlocked ? "Imefunguliwa ✅" : "Imefungwa 🔒"}
+            </span>
+          </div>
+
+          {/* Kadi ya VIP */}
+          <div className="relative rounded-2xl overflow-hidden border border-amber-500/30 bg-[#0e1628] p-4">
+            
+            {/* Muonekano wa Mechi (Ukungu kama haijalipiwa) */}
+            <div className={`space-y-3 transition duration-500 ${!isUnlocked ? "filter blur-md select-none pointer-events-none opacity-40" : ""}`}>
+              {vipMatches.map((m, idx) => (
+                <div key={idx} className="bg-[#070b14] p-3 rounded-xl border border-slate-800">
+                  <div className="flex justify-between text-[11px] text-slate-400">
+                    <span>{m.league}</span>
+                    <span className="text-amber-400 font-bold">Odds {m.odds}</span>
                   </div>
+                  <div className="text-sm font-bold text-white my-1">{m.teams}</div>
+                  <div className="text-xs font-black text-amber-400">🎯 VIP TIP: {m.tip}</div>
+                </div>
+              ))}
+            </div>
 
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-400 mb-1.5">Kichwa cha Bango:</label>
-                    <input
-                      type="text"
-                      value={posterTitle}
-                      onChange={(e) => setPosterTitle(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500"
-                    />
-                  </div>
+            {/* KUFULI & SEHEMU YA MALIPO */}
+            {!isUnlocked && (
+              <div className="absolute inset-0 bg-[#0a1020]/90 backdrop-blur-sm flex flex-col items-center justify-center p-5 text-center z-20">
+                <div className="w-12 h-12 bg-amber-500/10 border border-amber-500/30 rounded-full flex items-center justify-center text-2xl mb-2 shadow-lg">
+                  🔒
+                </div>
+                <h3 className="text-base font-black text-white">VIP Slip Imefungwa</h3>
+                <p className="text-xs text-slate-300 mt-1 max-w-[260px] leading-relaxed">
+                  Pata mechi hizi zenye uhakika wa 98% kwa kulipia <b className="text-amber-400">TZS 1,000</b> tu leo!
+                </p>
 
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-400 mb-1.5">Pakia Screenshot za Mechi:</label>
-                    <input
-                      type="file"
-                      multiple
-                      accept="image/*"
-                      onChange={handleImageChange}
-                      className="w-full text-xs text-slate-400 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-emerald-500/10 file:text-emerald-400 hover:file:bg-emerald-500/20 cursor-pointer"
-                    />
-                  </div>
+                {/* Kitufe cha WhatsApp */}
+                <a 
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="w-full mt-3.5 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-500 hover:to-emerald-500 text-white font-black py-2.5 rounded-xl text-xs flex items-center justify-center gap-2 shadow-lg transition"
+                >
+                  💬 Lipia TZS 1,000 kwa M-Pesa / Tigo
+                </a>
 
-                  <button
-                    onClick={runAnalysis}
-                    disabled={loading}
-                    className="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black py-3 rounded-xl shadow-lg shadow-emerald-500/25 transition-all text-sm mt-2 disabled:opacity-50"
+                {/* Box ya Kuweka PIN */}
+                <div className="mt-3.5 w-full pt-3 border-t border-slate-800 flex gap-2">
+                  <input 
+                    type="password"
+                    placeholder="Weka Nenosiri (PIN)..."
+                    value={userEnteredPin}
+                    onChange={(e) => setUserEnteredPin(e.target.value)}
+                    className="flex-1 bg-[#060a12] border border-slate-700 rounded-xl px-3 py-2 text-xs text-center font-bold tracking-widest text-white focus:outline-none focus:border-amber-400"
+                  />
+                  <button 
+                    onClick={handleUnlock}
+                    className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-4 py-2 rounded-xl text-xs transition"
                   >
-                    {loading ? "AI inachambua..." : "🚀 Fanya Uchambuzi & Unda Bango"}
+                    Fungua 🔓
                   </button>
                 </div>
+                <span className="text-[10px] text-slate-500 mt-2">Ukishalipia WhatsApp utatumiwa PIN hii papo hapo</span>
               </div>
+            )}
 
-              {/* Ripoti ya Kina */}
-              {analysisText && (
-                <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 shadow-xl">
-                  <h4 className="text-sm font-bold text-sky-400 uppercase tracking-wider mb-2">📄 Ripoti ya Mbinu za Makocha:</h4>
-                  <p className="text-xs text-slate-300 leading-relaxed whitespace-pre-wrap">{analysisText}</p>
-                </div>
-              )}
-            </div>
-
-            {/* UPANDE WA KULIA: BANGO LA KIJANI LENYE VIBAO VYEUPE */}
-            <div className="lg:col-span-7 flex flex-col items-center">
-              <div
-                id="poster-canvas"
-                className="w-full max-w-[460px] bg-[#00c82b] p-8 rounded-3xl shadow-2xl relative overflow-hidden text-center flex flex-col justify-between min-h-[580px]"
-              >
-                <div>
-                  <h2 className="text-black font-black text-4xl tracking-tight mb-8 drop-shadow-sm">
-                    {posterTitle}
-                  </h2>
-
-                  {/* Vibao Vyeupe vya Mlalo */}
-                  <div className="space-y-4">
-                    {picks.map((team, idx) => (
-                      <div
-                        key={idx}
-                        className="bg-white text-black py-4 px-6 rounded-md shadow-md flex items-center font-extrabold text-2xl tracking-wide"
-                      >
-                        <span className="text-2xl mr-4 text-black">★</span>
-                        <span>{team}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="mt-8 text-black font-black text-xs tracking-widest uppercase opacity-90">
-                  👑 BETPRO TACTICAL ANALYST
-                </div>
-              </div>
-
-              {/* Kitufe cha Kupakua Bango */}
-              <button
-                onClick={downloadPoster}
-                className="mt-6 flex items-center gap-2 bg-slate-900 hover:bg-slate-800 border-2 border-emerald-500 text-emerald-400 font-extrabold px-8 py-3.5 rounded-2xl shadow-xl transition-all"
-              >
-                📥 Pakua Picha ya Bango (PNG)
-              </button>
-            </div>
           </div>
-        ) : (
-          /* TAB YA LIVESCORE */
-          <div className="bg-slate-900/60 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl">
-            <iframe
-              src="https://www.scorebat.com/embed/livescore/"
-              className="w-full h-[800px] border-none"
-              title="ScoreBat Live"
-            />
-          </div>
-        )}
+        </div>
+
       </div>
+
+      {/* 5. DAWATI LA MMILIKI (ADMIN) */}
+      {isAdminOpen && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md p-4 flex items-center justify-center">
+          <div className="bg-[#0e1628] border border-slate-800 w-full max-w-sm rounded-2xl p-5 max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="font-bold text-white text-sm">⚙️ Dawati la Mmiliki (Adrian)</h3>
+              <button onClick={() => setIsAdminOpen(false)} className="text-slate-400 text-sm font-bold">✕</button>
+            </div>
+
+            {!adminAuth ? (
+              <div className="space-y-3">
+                <p className="text-xs text-slate-400">Weka nenosiri la mmiliki ili kubadili mipangilio:</p>
+                <input 
+                  type="password" 
+                  placeholder="Password ya Admin..."
+                  value={adminPasswordInput}
+                  onChange={(e) => setAdminPasswordInput(e.target.value)}
+                  className="w-full bg-[#060a12] border border-slate-700 rounded-xl p-2.5 text-xs text-white"
+                />
+                <button 
+                  onClick={() => {
+                    if (adminPasswordInput === "adrian123") setAdminAuth(true);
+                    else alert("Nenosiri la Admin sio sahihi! (Password ya asili ni: adrian123)");
+                  }}
+                  className="w-full bg-emerald-500 text-slate-950 font-bold py-2 rounded-xl text-xs"
+                >
+                  Ingia Kama Mmiliki
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-4 text-xs">
+                <div>
+                  <label className="text-slate-400 block mb-1">Namba Yako ya WhatsApp (mfano: 255712345678):</label>
+                  <input 
+                    type="text" 
+                    value={whatsappNumber}
+                    onChange={(e) => { setWhatsappNumber(e.target.value); localStorage.setItem('owner_whatsapp', e.target.value); }}
+                    className="w-full bg-[#060a12] border border-slate-700 rounded-xl p-2 text-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-slate-400 block mb-1">PIN ya Leo ya Kufungua VIP (Wape wateja wakilipa):</label>
+                  <input 
+                    type="text" 
+                    value={adminPin}
+                    onChange={(e) => { setAdminPin(e.target.value); localStorage.setItem('vip_secret_pin', e.target.value); }}
+                    className="w-full bg-[#060a12] border border-slate-700 rounded-xl p-2 text-emerald-400 font-bold text-base"
+                  />
+                </div>
+
+                <div className="p-3 bg-slate-900 rounded-xl border border-slate-800">
+                  <span className="text-emerald-400 font-bold block mb-1">Jinsi ya Kufanya:</span>
+                  <p className="text-slate-400 text-[11px] leading-relaxed">
+                    Weka namba yako ya WhatsApp hapo juu. Mteja akibonyeza kulipia, anatua WhatsApp kwako. Akishakutumia TZS 1,000 mpe hiyo PIN hapo juu ili aingize afungue slip!
+                  </p>
+                </div>
+
+                <button 
+                  onClick={() => { alert("Mipangilio Imehifadhiwa!"); setIsAdminOpen(false); }}
+                  className="w-full bg-emerald-500 text-slate-950 font-bold py-2 rounded-xl"
+                >
+                  Hifadhi & Funga
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }
